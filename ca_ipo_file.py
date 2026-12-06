@@ -86,6 +86,8 @@ def fmt_isin(value):
 
 
 def fmt_reason(value):
+    if is_blank(value):
+        return "00"
     number = to_int(value, "Reason")
     if number > 99:
         raise ValueError("Reason must be a 1- or 2-digit code (e.g. 06, 08, 99)")
@@ -93,6 +95,8 @@ def fmt_reason(value):
 
 
 def fmt_type(value):
+    if is_blank(value):
+        return " " * 50
     raw = str(value).strip()
     if not raw.isascii():
         raise ValueError("Lockintype contains non-English characters")
@@ -102,6 +106,8 @@ def fmt_type(value):
 
 
 def fmt_date(value):
+    if is_blank(value):
+        return " " * 8
     if isinstance(value, (datetime, date)):
         return value.strftime("%d%m%Y")
     if isinstance(value, (int, float)):
@@ -170,15 +176,10 @@ def build_record(record, mode):
         prefix = boid + qty + ZERO3
 
     if lock_number == 0:
-        # CA specification: Reason is "00" when there is no lock-in.
-        # IPO specification: Reason, Lockintype and Expiry Date are all blank.
-        no_lock_reason = "00" if mode == "CA" else "  "
+        # Both CA and IPO specifications use "00" when there is no lock-in.
+        no_lock_reason = "00"
         lock_part = ("0" * 11) + ZERO3 + no_lock_reason + (" " * 50) + (" " * 8)
     else:
-        missing = [DISPLAY[key] for key in ("reason", "type", "date")
-                   if is_blank(record[key])]
-        if missing:
-            raise ValueError("Lockin has a value but these fields are blank: " + ", ".join(missing))
         lock_part = (
             numeric_field(lock_number, 11, "Lockin")
             + ZERO3
